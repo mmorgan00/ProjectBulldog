@@ -28,9 +28,9 @@ There are a few things you'll need pre-installed for now. Additionally, a GPU th
    - The center of this is an entry.h file, which for now, defines the following:
 
    ```cpp
-   extern void init();
+   extern void OE_init();
 
-   extern void run();
+   extern void OE_update(float delta_time);
 
    ```
 
@@ -39,9 +39,10 @@ There are a few things you'll need pre-installed for now. Additionally, a GPU th
    ```cpp
    int main(){
    ...
-   init();
+   OE_init();
    ...
-   run();
+   // main loop
+   OE_update(delta_time);
    ...
    }
    ```
@@ -50,8 +51,19 @@ There are a few things you'll need pre-installed for now. Additionally, a GPU th
    - Scenes, assets, textures/materials and so on will be defined outside of the program and loaded at runtime to dictate execution
 
 3. Sandbox
-   - This contains the demo project I will use as a testbed for new features. Right now it is fairly empty, and mainly serves to validate the build and execution process.
-   - Next major commit should contain the scene declaration and running, which will be showcased here
+   - This contains the demo project I will use as a testbed for new features.
+   - **Updated 26/11/26** As of commit 5ef49c760b92da4121970eaf024bdf444ae6cce8, the sandbox actually has the first iteration of "scenes". This is incredibly primitive right now, but bones are there and for the moment I'm happy with it.
+   - Containsthe first implementation of my custom scripting Scheme. We'll see if this lasts or I drop it and just ship a Lua integration later. Speakinng of...
+
+
+### Scripting 
+
+- Scripting is handled through a custom Scheme. Practically this looks like Lisp but nothing you expect to work as far as function ccalls exists. 
+- Under the hood, the script gets parsed into tokens and an evaluation tree when the script is loaded. I don't believe this falls into "interpreted" and instead is a little closer to a byte-code of sorts. 
+- Variable support doesn't exist yet, some 'proper names' do (`delta_time`, `elapsed_time`, `self`) but calling those variables feels like a stretch. Given all of this is running through a custom VM in the engine or sorts, this will all be feature work added later.
+- I'm not yet certain of exactly why I opted for this, my opening line is "because it sounded fun and it would teach me something", which it has been so far,  but I'm also trying to claim that someday this will become an actual game, and not just a tech demo, and this is not the most productive approach I could've taken. Anyways, you can make some cubes move without writing C++ code today, and that would get me a good chunk of the way towards a really bad mario clone, and I've had fun with it so far.  
+
+
 
 ### Renderer overview
 
@@ -75,8 +87,8 @@ class Renderer {
 - loadScene is the first 'real' API of the engine in my opinion. This takes in a file path which, as of now, must be realtive to the assets folder from the executable. - Note: This needs improving. Relative paths like that are annoying to deal with, and it should be doing some sort of copying, or path handling on it's own, or any number of things - loadScene currently only supports a GLTF Binary file (GLB). You can see an example below
   ![Station Render example](screenshots/Station-Render.png "Station GLB Render")
   > Screenshot captured in-engine
-- Currently, a compute shader execution to set a background is supported, and a simple PBR forward graphics pipeline
-- Proper named renderpasses in vulkan are not used. As of Vulkan 1.3, dynamic rendering is supported, which is what I am using
+- Currently, a compute shader execution to set a background is supported, and a simple PBR-ish shader in a  forward graphics pipeline
+- Proper named `RenderPasses` in vulkan are not used. As of Vulkan 1.3, dynamic rendering is supported, which is what I am using
   - Current draw process psuedo code is as follows:
 
   ```
@@ -98,7 +110,7 @@ class Renderer {
   }
   ```
 
-  - We do not declare a dedicated 'renderpass' and instead use our own image to draw into along the way. This will help down the road for better postprocess effects.
+  - I do not declare a dedicated 'RenderPass' and instead use my own image to draw into along the way. This will help down the road for better postprocess effects.
 
 #### Utils
 
@@ -127,11 +139,11 @@ class Renderer {
 ### Feature roadmap
 
 - [x] Build system revamp
-- [ ] scene graph declaration
-  - Renderer supports calling 'loadScene()' in code however this requires a recompile and running, and some sort of data file edit and rerunning is the target
-  - Further progress will have object, mesh files, script referencing, materials, and so on, that is assembled into a scene graph.
-- [ ] ECS system 
-  - Previously labeled 'ECS/Actor' which are not the same. Decision at this point has been made to use ECS via Flecs library.
+- [x] scene graph declaration - initial impl working, will be continually revisited
+  - Further progress will have object, mesh files, script referencing, materials, and so on, that is assembled into a scene graph
+  - **Updated 26/11/26** As of commit 5ef49c760b92da4121970eaf024bdf444ae6cce8, there is now very minimal scene file support. Calling it a "graph" would be like calling my coffee cup the holy grail, but the example in /sandbox/assets/scenes/demo.oes show cases what works for now
+- [X] ECS system - more to come, base impl and integration complete.
+  - First pass of ECS usage is in and is mostly working. Instead of Flecs, Entt is hooked up and supports a Rendering component, a Transform Component, and a Script component. 
   - I have found I have less of an appetite for deeply nested OOP hierarchies. 
 - [ ] Physics system (targeted to use Jolt)
   - At minimum, giving actors the ability to move around and a basic collision system.
@@ -202,4 +214,4 @@ I have had bugs, I have had code that didn't compile, I have not known how somet
 
 3. **Pipeline assets are to be human authored.**
 
-I do not have any assets today. I have some basic shaders from the vulkan tutorial I was following, and a 'procedural' cube that spins as of today. When proper assets do come: my family is convinced I have a hidden art skill I have not embraced, and so I owe it to them to at least try.
+I do not have any assets today. I have some basic shaders from the vulkan tutorial I was following, and a 'procedural' cube that spins as of today. When proper assets do come: my family and friends are convinced I have a hidden art skill I have not embraced, and so I owe it to them to at least try.

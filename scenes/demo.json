@@ -1,6 +1,0 @@
-{
-  "background": {
-    "type": "shader",
-    "assetRef": "demo/wave.comp"
-  }
-}
