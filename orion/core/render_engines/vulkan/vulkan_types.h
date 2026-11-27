@@ -79,11 +79,6 @@ typedef struct Scene {
 } Scene;
 
 /**
- * @brief Scene node
- */
-typedef struct SceneNode {
-} SceneNode;
-/**
  * @brief Holds the data specific to a single frame
  * @detail Includes command objects
  */

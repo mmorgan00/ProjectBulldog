@@ -6,6 +6,8 @@
 
 #include <string>
 
+#include "simdjson/error.h"
+
 constexpr int MAX_CONCURRENT_FRAMES = 2;
 
 typedef struct AppState {
@@ -17,14 +19,14 @@ typedef struct AppState {
              const std::string& srcAssetsPath) {
     this->assetsPath = srcAssetsPath;
     auto appNameValue = data["appName"].get_string();
-    if (!appNameValue.error()) {
+    if (appNameValue.error() == simdjson::SUCCESS) {
       this->appName = appNameValue.value();
     } else {
       throw std::runtime_error("Failed to parse appName or it is not a string");
     }
 
     auto graphicsAPIValue = data["graphicsAPI"].get_string();
-    if (!graphicsAPIValue.error()) {
+    if (graphicsAPIValue.error() == simdjson::SUCCESS) {
       this->graphicsAPI = graphicsAPIValue.value();
     } else {
       throw std::runtime_error(
