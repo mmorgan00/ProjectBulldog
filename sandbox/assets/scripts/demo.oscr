@@ -1,2 +1,8 @@
-(set-rotation! self 0 (mult! elapsed_time 5) 0)
-(set-position! self (get-position-x! self) (add! (get-position-y! self) -0.0025) (get-position-z! self))
+(set-rotation! self 0
+               (mult! elapsed_time 5)
+               0)
+(set-position! self(get-position-x! self)
+               (add! (get-position-y! self)
+                     (mult! delta_time
+                            -1))
+               (get-position-z! self))
