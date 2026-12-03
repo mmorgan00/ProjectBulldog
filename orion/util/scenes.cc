@@ -1,6 +1,7 @@
 #include "scenes.h"
 
 #include "orion/entity/components/render.h"
+#include "simdjson/error.h"
 
 void SceneLoader::initializePrefabs(SCENE_LOADER_STATE* SLS) {
   // ------------ Cube ------------
@@ -14,25 +15,20 @@ void SceneLoader::initializePrefabs(SCENE_LOADER_STATE* SLS) {
   SLS->BITs = BUILT_IN_TYPES{.MESHES = {.CUBE = handle}};
 }
 void SceneLoader::addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
-                                entt::entity& ent,
-                                simdjson::ondemand::object obj) {
+                                entt::entity& ent, simdjson::dom::object obj) {
   for (auto field : obj) {
-    std::string_view key;
-    if (auto err = field.unescaped_key().get(key)) {
-      OE_LOG(SCENE_LOADER, ERROR, "bad key: {}", simdjson::error_message(err));
-      continue;
-    }
+    std::string_view key = field.key;
 
     OE_LOG(SCENE_LOADER, DEBUG, "Creating component for {}", key);
     if (key == "transform") {
       auto& transCmp = entreg->emplace<TransformComponent>(ent);
-      transCmp = TransformComponent::from_simdjson(field.value());
+      transCmp = TransformComponent::from_simdjson(field.value);
     } else if (key == "staticmesh") {
       auto& transform = entreg->get<TransformComponent>(ent);
       StaticMesh* mesh;
       // primitives
       std::string_view primitive_type;
-      if (field.value()["primitive"].get_string().get(primitive_type) ==
+      if (field.value["primitive"].get_string().get(primitive_type) ==
           simdjson::SUCCESS) {
         OE_LOG(SCENE_LOADER, DEBUG, "Found a primitive");
 
@@ -40,13 +36,14 @@ void SceneLoader::addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
           mesh = SLS->staticMeshRegistry->get(SLS->BITs.MESHES.CUBE);
           // TODO: Other primtive support (sphere/capsule)
         } else {
-          OE_LOG(SCENE_LOADER, WARN, "Unsupported primitive type {} requested ",
+          OE_LOG(SCENE_LOADER, WARN, "Unsupported primitive type {} requested",
                  primitive_type);
           continue;
         }
       }
       // TODO: Long way away, but this will duplicate the mesh data on the GPU.
-      // Fine for now, but you'll want to distinguish between GPU allocated mesh
+      // Fine for now, but you'll want to distinguish between GPU
+      // allocated mesh
       // data and transforms when passing stuff around
       RenderObject* test_mesh = SLS->renderer->loadStaticMesh(mesh, &transform);
 
@@ -56,14 +53,37 @@ void SceneLoader::addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
     }
 
     else if (key == "script") {
-      std::string_view path;
-      if (field.value()["path"].get_string().get(path) == simdjson::SUCCESS) {
-        OE_LOG(SCENE_LOADER, DEBUG, "Loading script from {} ", path);
-        // TODO: Scripting is not hooked into ECS, that must happen before it
-        // can be properly read from a scene file
-      }
+      // std::string_view path = field.value["path"].value;
+      // if (field.value["path"].get_string().get(path) == simdjson::SUCCESS) {
+      // OE_LOG(SCENE_LOADER, DEBUG, "Loading script from {} ", path);
+      // TODO: Scripting is not hooked into ECS, that must happen before it
+      // can be properly read from a scene file
+      // }
+    } else if (key == "scene") {
+      OE_LOG(SCENE_LOADER, DEBUG, "Found a scene");
+      handleSceneComponent(entreg, SLS, ent, field.value);
     } else {
       OE_LOG(SCENE_LOADER, WARN, "Unknown component type: {}", key);
+    }
+  }
+}
+
+void SceneLoader::handleSceneComponent(entt::registry* entreg,
+                                       SCENE_LOADER_STATE* SLS,
+                                       const entt::entity& ent,
+                                       simdjson::dom::element obj) {
+  simdjson::dom::element inner;
+  if (auto err = obj.at_key("id").get(inner)) {
+    OE_LOG(SCENE_LOADER, DEBUG, "no 'id' in scene node!");
+  } else {
+    std::string_view sceneIdView = inner.get_string();
+    std::string sceneId{sceneIdView};
+    if (SLS->sceneTreeLookup.contains(sceneId)) {
+      OE_LOG(SCENE_LOADER, DEBUG, "Duplicate node {}", sceneId);
+    } else {
+      OE_LOG(SCENE_LOADER, DEBUG, "New node {}", sceneId);
+      entt::entity sceneEnt = entreg->create();
+      SLS->sceneTreeLookup.insert({sceneId, sceneEnt});
     }
   }
 }
@@ -107,19 +127,25 @@ void SceneLoader::parse(entt::registry* entreg, Renderer* renderer,
     OE_LOG(SCENE_LOADER, WARN, "Scene load found no valid nodes!");
     return;
   }
-  simdjson::ondemand::parser parser;
-  simdjson::ondemand::document scene;
+  simdjson::dom::parser parser;
+  simdjson::dom::element root;  // <- element, not document
 
-  if (parser.iterate(padded).get(scene) != simdjson::SUCCESS) {
-    OE_LOG(SCENE_LOADER, ERROR, "JSON parse failed");
+  // ------------- Parse initial scene ------------
+  auto error = parser.parse(padded).get(root);
+  if (error != simdjson::SUCCESS) {
+    OE_LOG(SCENE_LOADER, ERROR, "JSON parse failed: {}",
+           simdjson::error_message(error));
     return;
   }
+
+  // ----------- Set up for building scene nodes ------------
+
   SCENE_LOADER_STATE SLS;
   SLS.staticMeshRegistry = new AssetRegistry<StaticMesh>();
   initializePrefabs(&SLS);
   SLS.renderer = renderer;
 
-  auto entities_result = scene["entities"].get_array();
+  auto entities_result = root["entities"].get_array();
   for (auto entity : entities_result) {
     entt::entity ent = entreg->create();
     auto obj = entity.get_object();
@@ -127,15 +153,6 @@ void SceneLoader::parse(entt::registry* entreg, Renderer* renderer,
       OE_LOG(SCENE_LOADER, WARN, "Entity is not an object");
       continue;
     }
-
-    auto name_result = obj.value()["name"].get_string();
-    if (name_result.error() != simdjson::SUCCESS) {
-      OE_LOG(SCENE_LOADER, DEBUG, "Entity missing 'name' field");
-      continue;
-    }
-
-    // std::string name = std::string(name_result.value());
-    // TODO: "SceneComponent" with a name
 
     auto components = entity["components"].get_array();
     if (components.error() != simdjson::SUCCESS) {
@@ -145,7 +162,7 @@ void SceneLoader::parse(entt::registry* entreg, Renderer* renderer,
     }
 
     for (auto item : components) {
-      simdjson::ondemand::object ent_obj;
+      simdjson::dom::object ent_obj;
       if (auto err = item.get_object().get(ent_obj)) {
         OE_LOG(SCENE_LOADER, ERROR, "component not an object: {}",
                simdjson::error_message(err));

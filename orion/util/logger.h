@@ -27,7 +27,7 @@ class Logger {
   // Log category to group log messages
   class LogCategory {
    public:
-    explicit LogCategory(std::string name) : name_(std::move(name)) {}
+    explicit LogCategory(const char *name) noexcept : name_(name) {}
 
     template <typename... Args>
     void Log(LOG_LEVEL verbosity, fmt::format_string<Args...> format,

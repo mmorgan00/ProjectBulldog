@@ -1,23 +1,28 @@
 {
   "sceneName": "DemoLevel",
   "entities": [
-{
-      "name": "DefaultBlenderCube",
+    {
       "components": [
         {
+          "scene": {
+            "id": "1",
+            "name": "DefaultBlenderCube"
+          }
+        },
+        {
           "transform": {
-              "position": {
-                  "x": -10,
-                  "y": 0,
-                  "z": 3
-              }
-          },
-            "staticmesh": {
-                "primitive": "cube"
-            },
-            "script": {
-                "path": "demo.oscr"
+            "position": {
+              "x": -10,
+              "y": 0,
+              "z": 3
             }
+          },
+          "staticmesh": {
+            "primitive": "cube"
+          },
+          "script": {
+            "path": "demo.oscr"
+          }
         }
       ]
     },
@@ -25,19 +30,25 @@
       "name": "DefaultBlenderCube",
       "components": [
         {
+          "scene": {
+            "id": "1",
+            "name": "DefaultBlenderCube"
+          }
+        },
+        {
           "transform": {
-              "position": {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
-              }
-          },
-            "staticmesh": {
-                "primitive": "cube"
-            },
-            "script": {
-                "path": "demo.oscr"
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
             }
+          },
+          "staticmesh": {
+            "primitive": "cube"
+          },
+          "script": {
+            "path": "demo.oscr"
+          }
         }
       ]
     }

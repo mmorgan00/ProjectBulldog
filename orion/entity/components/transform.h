@@ -20,28 +20,29 @@ class TransformComponent {
            glm::mat4_cast(glm::quat(rotation)) *
            glm::scale(glm::mat4(1.0F), scale);
   }
-  static TransformComponent from_simdjson(simdjson::ondemand::value obj) {
-    TransformComponent c;
-    simdjson::ondemand::object pos;
-    if (obj["position"].get_object().get(pos) != simdjson::SUCCESS) {
-      OE_LOG(TRANSFORM_CMPNT, WARN, "transform has no position");
-      return c;
+  static TransformComponent from_simdjson(simdjson::dom::object obj) {
+    TransformComponent cmp;
+    simdjson::dom::object pos = obj["position"];
+    // if (obj["position"].get_object().get(pos) != simdjson::SUCCESS) {
+    //   OE_LOG(TRANSFORM_CMPNT, WARN, "transform has no position");
+    //   return c;
+    // }
+    double xcord = 0;
+    double ycord = 0;
+    double zcord = 0;
+    if (auto err = pos["x"].get_double().get(xcord)) {
+      OE_LOG(TRANSFORM_CMPNT, ERROR, "x: {}", simdjson::error_message(err));
     }
-    double x = 0;
-    double y = 0;
-    double z = 0;
-    if (auto e = pos["x"].get_double().get(x)) {
-      OE_LOG(TRANSFORM_CMPNT, ERROR, "x: {}", simdjson::error_message(e));
+    if (auto err = pos["y"].get_double().get(ycord)) {
+      OE_LOG(TRANSFORM_CMPNT, ERROR, "y: {}", simdjson::error_message(err));
     }
-    if (auto e = pos["y"].get_double().get(y)) {
-      OE_LOG(TRANSFORM_CMPNT, ERROR, "y: {}", simdjson::error_message(e));
+    if (auto err = pos["z"].get_double().get(zcord)) {
+      OE_LOG(TRANSFORM_CMPNT, ERROR, "z: {}", simdjson::error_message(err));
     }
-    if (auto e = pos["z"].get_double().get(z)) {
-      OE_LOG(TRANSFORM_CMPNT, ERROR, "z: {}", simdjson::error_message(e));
-    }
-    c.position = {x, y, z};
-    OE_LOG(TRANSFORM_CMPNT, DEBUG, "parsed position {} {} {}", x, y, z);
-    return c;
+    cmp.position = {xcord, ycord, zcord};
+    OE_LOG(TRANSFORM_CMPNT, DEBUG, "parsed position {} {} {}", xcord, ycord,
+           zcord);
+    return cmp;
   }
 };
 
