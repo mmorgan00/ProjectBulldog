@@ -6,7 +6,10 @@
         {
           "scene": {
             "id": "1",
-            "name": "DefaultBlenderCube"
+            "name": "DefaultBlenderCube",
+            "children": [
+              "2"
+            ]
           }
         },
         {
@@ -27,12 +30,13 @@
       ]
     },
     {
-      "name": "DefaultBlenderCube",
+      "name": "DefaultBlenderCube1",
       "components": [
         {
           "scene": {
-            "id": "1",
-            "name": "DefaultBlenderCube"
+            "id": "2",
+            "name": "DefaultBlenderCube",
+            "parent": "1"
           }
         },
         {
@@ -41,6 +45,33 @@
               "x": 0,
               "y": 0,
               "z": 0
+            }
+          },
+          "staticmesh": {
+            "primitive": "cube"
+          },
+          "script": {
+            "path": "demo.oscr"
+          }
+        }
+      ]
+    },
+    {
+      "name": "DefaultBlenderCube1",
+      "components": [
+        {
+          "scene": {
+            "id": "3",
+            "name": "DefaultBlenderCube",
+            "parent": "1"
+          }
+        },
+        {
+          "transform": {
+            "position": {
+              "x": -5,
+              "y": 0,
+              "z": 5
             }
           },
           "staticmesh": {

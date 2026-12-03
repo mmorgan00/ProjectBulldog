@@ -37,9 +37,13 @@ class SceneLoader {
                                        SCENE_LOADER_STATE* SLS,
                                        const entt::entity& ent,
                                        simdjson::dom::object obj);
+  static void handleStaticMeshComponent(entt::registry* entreg,
+                                        SCENE_LOADER_STATE* SLS,
+                                        const entt::entity& ent,
+                                        simdjson::dom::object obj);
   static void initializePrefabs(SCENE_LOADER_STATE* SLS);
   static void addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
-                            entt::entity& ent, simdjson::dom::object obj);
+                            const entt::entity& ent, simdjson::dom::object obj);
 
  public:
   static bool validate(const std::string_view& content);
