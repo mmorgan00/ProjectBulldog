@@ -11,6 +11,7 @@
 #include "orion/core/scripting.h"
 #include "orion/entity/camera.h"
 #include "orion/entity/components/render.h"
+#include "orion/entity/components/scene.h"
 #include "orion/entity/components/transform.h"
 #include "orion/util/logger.h"
 #include "orion/util/scenes.h"
@@ -94,11 +95,12 @@ int main(void) {
     // ------------- ECS VIEWS ----------------------
     auto render_view = registry.view<RenderComponent>();
     auto transform_view = registry.view<TransformComponent>();
+    auto scene_view = registry.view<SceneComponent>();
     // ---------------------------------------------
     File script_test;
     File::resource(state.assetsPath + "/scripts/demo.oscr", &script_test);
     scripting::Script testingScript(script_test);
-    scripting::ScriptComponent test_scriptable;
+    // scripting::ScriptComponent test_scriptable;
 
     bool bQuit = false;
     // bool resize_requested = false;
@@ -129,6 +131,21 @@ int main(void) {
           bQuit = true;
         }
       }
+      // Naive pass to update local transforms
+      for (entt::entity entity : transform_view) {
+        auto& transCmp = transform_view.get<TransformComponent>(entity);
+        transCmp.updateLocalMatrix();
+      }
+
+      // Traverse the Scene Tree and update transforms
+      // for (entt::entity entity : scene_view) {
+      //   // if it's a parent, get it's transform
+      //   auto& sceneCmp = scene_view.get<SceneComponent>(entity);
+      //   for (auto child : sceneCmp.sceneChildren) {
+      //     OE_LOG(ENGINE, DEBUG, "Found {} as child ", child);
+      //   }
+      // }
+
       // TODO: Should be scriptable view, not transform. Placeholder
       for (entt::entity entity : transform_view) {
         for (int i = 0; i < testingScript.nodes.size(); i++) {

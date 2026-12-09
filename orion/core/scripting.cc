@@ -13,11 +13,12 @@ void Runtime::initialize(entt::registry* registry) {
             requireArgs(args, 4, "set-rotation!");
             auto& trans_cmp =
                 registry->get<TransformComponent>(args[0].as_entity());
-            trans_cmp.rotation = {
+            trans_cmp.localrotation = {
                 static_cast<float>(args[1].as_number()),
                 static_cast<float>(args[2].as_number()),
                 static_cast<float>(args[3].as_number()),
             };
+            trans_cmp.dirty = true;
             return Value::null();
           },
       });
@@ -28,12 +29,12 @@ void Runtime::initialize(entt::registry* registry) {
             requireArgs(args, 4, "set-position!");
             auto& trans_cmp =
                 registry->get<TransformComponent>(args[0].as_entity());
-            trans_cmp.position = {
+            trans_cmp.localposition = {
                 static_cast<float>(args[1].as_number()),
                 static_cast<float>(args[2].as_number()),
                 static_cast<float>(args[3].as_number()),
             };
-
+            trans_cmp.dirty = true;
             return Value::null();
           },
       });
@@ -44,7 +45,7 @@ void Runtime::initialize(entt::registry* registry) {
             requireArgs(args, 1, "get-position-x!");
             const TransformComponent& trans_cmp =
                 registry->get<TransformComponent>(args[0].as_entity());
-            return Value::num(trans_cmp.position.x);
+            return Value::num(trans_cmp.localMatrix[3].x);
           },
       });
   this->registerNative(
@@ -54,7 +55,7 @@ void Runtime::initialize(entt::registry* registry) {
             requireArgs(args, 1, "get-position-x!");
             const TransformComponent& trans_cmp =
                 registry->get<TransformComponent>(args[0].as_entity());
-            return Value::num(trans_cmp.position.y);
+            return Value::num(trans_cmp.localMatrix[3].y);
           },
       });
 
@@ -65,7 +66,7 @@ void Runtime::initialize(entt::registry* registry) {
             requireArgs(args, 1, "get-position-x!");
             const TransformComponent& trans_cmp =
                 registry->get<TransformComponent>(args[0].as_entity());
-            return Value::num(trans_cmp.position.z);
+            return Value::num(trans_cmp.localMatrix[3].z);
           },
       });
   this->registerNative(
@@ -74,11 +75,12 @@ void Runtime::initialize(entt::registry* registry) {
                           requireArgs(args, 4, "set-scale!");
                           auto& trans_cmp = registry->get<TransformComponent>(
                               args[0].as_entity());
-                          trans_cmp.scale = {
+                          trans_cmp.localscale = {
                               static_cast<float>(args[1].as_number()),
                               static_cast<float>(args[2].as_number()),
                               static_cast<float>(args[3].as_number()),
                           };
+                          trans_cmp.dirty = true;
 
                           return Value::null();
                         },
@@ -144,7 +146,9 @@ std::vector<std::string> tokenize(const std::string& src) {
   return tokens;
 }
 Node parse(const std::vector<std::string>& toks, size_t& pos) {
-  if (pos >= toks.size()) throw ScriptError("unexpected end of input");
+  if (pos >= toks.size()) {
+    throw ScriptError("unexpected end of input");
+  };
   const std::string& tok = toks[pos++];
 
   if (tok == "(") {
@@ -153,11 +157,15 @@ Node parse(const std::vector<std::string>& toks, size_t& pos) {
     while (pos < toks.size() && toks[pos] != ")") {
       list.children.push_back(parse(toks, pos));  // recursion handles nesting
     }
-    if (pos >= toks.size()) throw ScriptError("missing ')'");
+    if (pos >= toks.size()) {
+      throw ScriptError("missing ')'");
+    }
     ++pos;  // consume ')'
     return list;
   }
-  if (tok == ")") throw ScriptError("unexpected ')'");
+  if (tok == ")") {
+    throw ScriptError("unexpected ')'");
+  };
 
   Node atom;
   char* end = nullptr;
@@ -181,10 +189,10 @@ Script::Script(File& filesource) {
   }
 }
 
-Value lookup(std::string text, EvalContext ctx) {
+Value lookup(const std::string& text, EvalContext ctx) {
   // it's a ~~boy!~~ function!
   if (text.ends_with('!')) {
-    return Value::string(&text);
+    return Value::string(text);
   }
   if (text == "self") {
     return Value::ent(ctx.self);

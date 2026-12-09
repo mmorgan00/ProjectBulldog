@@ -215,7 +215,7 @@ void VulkanEngine::draw_geometry(VkCommandBuffer cmd, engine::DrawContext ctx) {
 
     GPUDrawPushConstants pushConstants;
     pushConstants.vertexBuffer = draw.vertexBufferAddress;
-    pushConstants.worldMatrix = draw.transform->getMatrix();
+    pushConstants.worldMatrix = draw.transform->worldMatrix;
     vkCmdPushConstants(cmd, draw.material->pipeline->layout,
                        VK_SHADER_STAGE_VERTEX_BIT, 0,
                        sizeof(GPUDrawPushConstants), &pushConstants);
@@ -1091,17 +1091,17 @@ void MeshNode::Draw(const glm::mat4& topMatrix, engine::DrawContext& ctx) {
     def.firstIndex = s.startIndex;
     def.indexBuffer = mesh->meshBuffers.indexBuffer.buffer;
     def.material = &s.material->data;
-    glm::vec3 scale;
-    glm::vec3 translation;
-    glm::vec3 _skew;
-    glm::quat orientation;
-    glm::vec4 _perspective;
-    glm::decompose(nodeMatrix, scale, orientation, translation, _skew,
-                   _perspective);
-    glm::vec3 euler = glm::eulerAngles(orientation);
-    def.transform->rotation = euler;
-    def.transform->position = translation;
-    def.transform->scale = scale;
+    // glm::vec3 scale;
+    // glm::vec3 translation;
+    // glm::vec3 _skew;
+    // glm::quat orientation;
+    // glm::vec4 _perspective;
+    // glm::decompose(nodeMatrix, scale, orientation, translation, _skew,
+    //                _perspective);
+    // glm::vec3 euler = glm::eulerAngles(orientation);
+    // def.transform->worldrotation = euler;
+    // def.transform->worldposition = translation;
+    // def.transform->worldscale = scale;
     def.vertexBufferAddress = mesh->meshBuffers.vertexBufferAddress;
 
     ctx.OpaqueSurfaces.push_back(&def);
