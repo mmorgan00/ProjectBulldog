@@ -2,8 +2,7 @@
 #define ORION_UTIL_SCENES_H_
 
 #include <filesystem>
-#include <fstream>
-#include <iostream>
+#include <unordered_map>
 
 #include "entt/entity/fwd.hpp"
 #include "orion/core/asset_registry.h"
@@ -11,6 +10,7 @@
 #include "orion/core/resource_types/static_mesh.h"
 #include "orion/util/filesystem.h"
 #include "orion/util/logger.h"
+
 class SceneNode {};
 
 DECLARE_LOG_CATEGORY(SCENE_LOADER);
@@ -27,10 +27,23 @@ class SceneLoader {
     AssetRegistry<StaticMesh>* staticMeshRegistry{};
     Renderer* renderer{};
     BUILT_IN_TYPES BITs;
+    std::unordered_map<std::string, entt::entity> sceneTreeLookup;
   };
+  static void handleSceneComponent(entt::registry* entreg,
+                                   SCENE_LOADER_STATE* SLS,
+                                   const entt::entity& ent,
+                                   simdjson::dom::element obj);
+  static void handleTransformComponent(entt::registry* entreg,
+                                       SCENE_LOADER_STATE* SLS,
+                                       const entt::entity& ent,
+                                       simdjson::dom::object obj);
+  static void handleStaticMeshComponent(entt::registry* entreg,
+                                        SCENE_LOADER_STATE* SLS,
+                                        const entt::entity& ent,
+                                        simdjson::dom::object obj);
   static void initializePrefabs(SCENE_LOADER_STATE* SLS);
   static void addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
-                            entt::entity& ent, simdjson::ondemand::object obj);
+                            const entt::entity& ent, simdjson::dom::object obj);
 
  public:
   static bool validate(const std::string_view& content);

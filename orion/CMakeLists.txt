@@ -38,6 +38,8 @@ add_library(orion STATIC
   core/scripting.h
   core/scripting.cc
   entity/components/render.h
+  entity/components/scene.h
+  entity/components/scene.cc
 )
 
 

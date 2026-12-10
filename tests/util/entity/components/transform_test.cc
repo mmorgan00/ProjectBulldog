@@ -14,7 +14,7 @@ static void expectMatNear(const glm::mat4& lhs, const glm::mat4& rhs,
 
 TEST(TransformComponent, IdentityGetMatrixGeneratesIdentity) {
   TransformComponent identity;
-  EXPECT_EQ(glm::mat4(1.0F), identity.getMatrix());
+  EXPECT_EQ(glm::mat4(1.0F), identity.worldMatrix);
 }
 
 TEST(TransformComponent, SingleAxisRotationsMatchReference) {
@@ -30,10 +30,10 @@ TEST(TransformComponent, SingleAxisRotationsMatchReference) {
                        0, 0, 1);
 
   TransformComponent tcmp;
-  tcmp.rotation = {theta, 0, 0};
-  expectMatNear(tcmp.getMatrix(), rotx);
-  tcmp.rotation = {0, theta, 0};
-  expectMatNear(tcmp.getMatrix(), roty);
-  tcmp.rotation = {0, 0, theta};
-  expectMatNear(tcmp.getMatrix(), rotz);
+  tcmp.localrotation = {theta, 0, 0};
+  expectMatNear(tcmp.worldMatrix, rotx);
+  tcmp.localrotation = {0, theta, 0};
+  expectMatNear(tcmp.worldMatrix, roty);
+  tcmp.localrotation = {0, 0, theta};
+  expectMatNear(tcmp.worldMatrix, rotz);
 }
