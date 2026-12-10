@@ -5,6 +5,7 @@
 #include <forward_list>
 #include <functional>
 #include <stack>
+#include <variant>
 #include <vector>
 
 #include "orion/util/filesystem.h"
@@ -16,48 +17,45 @@ struct ScriptError : std::runtime_error {
 struct Value {
   enum class Type : uint8_t { Null, Number, String, Function, Boolean, Entity };
   Type type = Type::Null;
-  union {
-    double number;
-    std::string* str;
-    bool boolean;
-    uint32_t entity;  // underlying pointer to an ECS entity
-  };
+  std::variant<std::monostate, double, std::string, bool,
+               // underlying pointer to an ECS entity
+               uint32_t>
+      data;
 
-  Value() : number(0.0) {}
   static Value null() {
     Value val;
     val.type = Type::Null;
     return val;
   };
-  static Value string(std::string* rawStr) {
+  static Value string(std::string rawStr) {
     Value val;
     val.type = Type::String;
-    val.str = rawStr;
+    val.data = std::move(rawStr);
     return val;
   }
   static Value num(double dbl) {
     Value val;
     val.type = Type::Number;
-    val.number = dbl;
+    val.data = dbl;
     return val;
   }
   static Value ent(entt::entity entity) {
     Value val;
     val.type = Type::Entity;
-    val.entity = static_cast<uint32_t>(entity);
+    val.data = static_cast<uint32_t>(entity);
     return val;
   }
   double as_number() const {
     if (type != Type::Number) {
       throw ScriptError("expected number");
     }
-    return number;
+    return std::get<double>(data);
   }
   entt::entity as_entity() const {
     if (type != Type::Entity) {
       throw ScriptError("expected entity");
     }
-    return static_cast<entt::entity>(entity);
+    return static_cast<entt::entity>(std::get<uint32_t>(data));
   }
 };
 struct CallEntry {
@@ -109,7 +107,7 @@ struct Script {
   explicit Script(File& filesource);
   Script() = default;
 };
-class ScriptComponent {
+class OCScriptable {
   Script script;
 
  public:

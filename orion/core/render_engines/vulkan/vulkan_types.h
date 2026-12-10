@@ -73,12 +73,6 @@ struct Node : public IRenderable {
 };
 
 /**
- * @brief Scene graph
- */
-typedef struct Scene {
-} Scene;
-
-/**
  * @brief Holds the data specific to a single frame
  * @detail Includes command objects
  */

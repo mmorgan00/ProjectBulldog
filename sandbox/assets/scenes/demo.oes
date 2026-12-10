@@ -1,43 +1,86 @@
 {
   "sceneName": "DemoLevel",
   "entities": [
-{
-      "name": "DefaultBlenderCube",
+    {
       "components": [
         {
+          "scene": {
+            "id": "1",
+            "name": "DefaultBlenderCube",
+            "children": [
+                "2",
+                "3"
+            ]
+          }
+        },
+        {
           "transform": {
-              "position": {
-                  "x": -10,
-                  "y": 0,
-                  "z": 3
-              }
-          },
-            "staticmesh": {
-                "primitive": "cube"
-            },
-            "script": {
-                "path": "demo.oscr"
+            "position": {
+              "x": -5,
+              "y": -2,
+              "z": -7
             }
+          },
+          "staticmesh": {
+            "primitive": "cube"
+          },
+          "script": {
+            "path": "demo.oscr"
+          }
         }
       ]
     },
     {
-      "name": "DefaultBlenderCube",
+      "name": "DefaultBlenderCube1",
       "components": [
         {
+          "scene": {
+            "id": "2",
+            "name": "DefaultBlenderCube",
+            "parent": "1"
+          }
+        },
+        {
           "transform": {
-              "position": {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
-              }
-          },
-            "staticmesh": {
-                "primitive": "cube"
-            },
-            "script": {
-                "path": "demo.oscr"
+            "position": {
+              "x": 1,
+              "y": 1,
+              "z": 0
             }
+          },
+          "staticmesh": {
+            "primitive": "cube"
+          },
+          "script": {
+            "path": "demo.oscr"
+          }
+        }
+      ]
+    },
+    {
+      "name": "DefaultBlenderCube1",
+      "components": [
+        {
+          "scene": {
+            "id": "3",
+            "name": "DefaultBlenderCube",
+            "parent": "1"
+          }
+        },
+        {
+          "transform": {
+            "position": {
+              "x": -5,
+              "y": 0,
+              "z": 5
+            }
+          },
+          "staticmesh": {
+            "primitive": "cube"
+          },
+          "script": {
+            "path": "demo.oscr"
+          }
         }
       ]
     }

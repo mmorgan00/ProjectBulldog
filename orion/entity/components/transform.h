@@ -11,37 +11,45 @@
 DECLARE_LOG_CATEGORY(TRANSFORM_CMPNT);
 class TransformComponent {
  public:
-  glm::vec3 position{0.0F};
-  glm::vec3 rotation{0.0F};
-  glm::vec3 scale{1.0F};
+  bool dirty = false;
+  glm::mat4 worldMatrix{1.0F};
+  glm::mat4 localMatrix{1.0F};
 
-  glm::mat4 getMatrix() const {
-    return glm::translate(glm::mat4(1.0F), position) *
-           glm::mat4_cast(glm::quat(rotation)) *
-           glm::scale(glm::mat4(1.0F), scale);
-  }
-  static TransformComponent from_simdjson(simdjson::ondemand::value obj) {
-    TransformComponent c;
-    simdjson::ondemand::object pos;
+  glm::vec3 localposition{0.0F};
+  glm::vec3 localrotation{0.0F};
+  glm::vec3 localscale{1.0F};
+
+  void updateLocalMatrix() {
+    localMatrix = glm::translate(glm::mat4(1.0F), localposition) *
+                  glm::mat4_cast(glm::quat(localrotation)) *
+                  glm::scale(glm::mat4(1.0F), localscale);
+  };
+
+  static TransformComponent from_simdjson(simdjson::dom::object obj) {
+    TransformComponent cmp;
+    simdjson::dom::object pos = obj["position"];
     if (obj["position"].get_object().get(pos) != simdjson::SUCCESS) {
       OE_LOG(TRANSFORM_CMPNT, WARN, "transform has no position");
-      return c;
+      return cmp;
     }
-    double x = 0;
-    double y = 0;
-    double z = 0;
-    if (auto e = pos["x"].get_double().get(x)) {
-      OE_LOG(TRANSFORM_CMPNT, ERROR, "x: {}", simdjson::error_message(e));
+    double xcord = 0;
+    double ycord = 0;
+    double zcord = 0;
+    if (auto err = pos["x"].get_double().get(xcord)) {
+      OE_LOG(TRANSFORM_CMPNT, ERROR, "x: {}", simdjson::error_message(err));
     }
-    if (auto e = pos["y"].get_double().get(y)) {
-      OE_LOG(TRANSFORM_CMPNT, ERROR, "y: {}", simdjson::error_message(e));
+    if (auto err = pos["y"].get_double().get(ycord)) {
+      OE_LOG(TRANSFORM_CMPNT, ERROR, "y: {}", simdjson::error_message(err));
     }
-    if (auto e = pos["z"].get_double().get(z)) {
-      OE_LOG(TRANSFORM_CMPNT, ERROR, "z: {}", simdjson::error_message(e));
+    if (auto err = pos["z"].get_double().get(zcord)) {
+      OE_LOG(TRANSFORM_CMPNT, ERROR, "z: {}", simdjson::error_message(err));
     }
-    c.position = {x, y, z};
-    OE_LOG(TRANSFORM_CMPNT, DEBUG, "parsed position {} {} {}", x, y, z);
-    return c;
+    cmp.localposition = {xcord, ycord, zcord};
+    OE_LOG(TRANSFORM_CMPNT, DEBUG, "parsed position {} {} {}", xcord, ycord,
+           zcord);
+    cmp.updateLocalMatrix();
+
+    return cmp;
   }
 };
 

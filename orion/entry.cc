@@ -11,6 +11,7 @@
 #include "orion/core/scripting.h"
 #include "orion/entity/camera.h"
 #include "orion/entity/components/render.h"
+#include "orion/entity/components/scene.h"
 #include "orion/entity/components/transform.h"
 #include "orion/util/logger.h"
 #include "orion/util/scenes.h"
@@ -70,7 +71,7 @@ int main(void) {
     std::string demoScene = "/scenes/demo.oes";
 
     mainCamera.velocity = glm::vec3(0.F);
-    const glm::vec3 cam_init_pos = glm::vec3({4.0F, 2.F, 5.F});
+    const glm::vec3 cam_init_pos = glm::vec3({0.0F, 0.F, 5.F});
     mainCamera.position = cam_init_pos;
 
     const float starting_pitch = -0.5F;
@@ -94,11 +95,14 @@ int main(void) {
     // ------------- ECS VIEWS ----------------------
     auto render_view = registry.view<RenderComponent>();
     auto transform_view = registry.view<TransformComponent>();
+    registry.sort<Scene::HierarchyDepth>(
+        [](const auto& lhs, const auto& rhs) { return lhs.depth < rhs.depth; });
+    auto scene_view = registry.view<SceneComponent, Scene::HierarchyDepth>();
     // ---------------------------------------------
     File script_test;
     File::resource(state.assetsPath + "/scripts/demo.oscr", &script_test);
     scripting::Script testingScript(script_test);
-    scripting::ScriptComponent test_scriptable;
+    // scripting::ScriptComponent test_scriptable;
 
     bool bQuit = false;
     // bool resize_requested = false;
@@ -129,8 +133,9 @@ int main(void) {
           bQuit = true;
         }
       }
-      // TODO: Should be scriptable view, not transform. Placeholder
-      for (entt::entity entity : transform_view) {
+      // TODO: Should be scriptable view, and not derived off just the scene
+      // root
+      for (entt::entity entity : scene_view) {
         for (int i = 0; i < testingScript.nodes.size(); i++) {
           scripting::EvalContext eval_ctx{
               .self = entity,
@@ -141,6 +146,15 @@ int main(void) {
           runtime.eval(testingScript.nodes[i], eval_ctx);
         }
       }
+
+      // Traverse the Scene Tree and update transforms
+      for (entt::entity entity : scene_view) {
+        const auto& scene = scene_view.get<SceneComponent>(entity);
+        if (scene.parent == entt::null) {
+          Scene::applyTransform(registry, entity, glm::mat4{1.0F});
+        }
+      }
+
       engine::DrawContext dctx{
           .OpaqueSurfaces = {},
           .TransparentSurfaces = {},
