@@ -23,8 +23,6 @@ class TransformComponent {
     localMatrix = glm::translate(glm::mat4(1.0F), localposition) *
                   glm::mat4_cast(glm::quat(localrotation)) *
                   glm::scale(glm::mat4(1.0F), localscale);
-    // TODO: BAD! NOT RIGHT! needs a 'parent' world passed in somewhere else.
-    worldMatrix = glm::mat4{1.0F} * localMatrix;
   };
 
   static TransformComponent from_simdjson(simdjson::dom::object obj) {

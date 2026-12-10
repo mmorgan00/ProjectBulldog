@@ -71,7 +71,7 @@ int main(void) {
     std::string demoScene = "/scenes/demo.oes";
 
     mainCamera.velocity = glm::vec3(0.F);
-    const glm::vec3 cam_init_pos = glm::vec3({4.0F, 2.F, 5.F});
+    const glm::vec3 cam_init_pos = glm::vec3({0.0F, 0.F, 5.F});
     mainCamera.position = cam_init_pos;
 
     const float starting_pitch = -0.5F;
@@ -95,7 +95,9 @@ int main(void) {
     // ------------- ECS VIEWS ----------------------
     auto render_view = registry.view<RenderComponent>();
     auto transform_view = registry.view<TransformComponent>();
-    auto scene_view = registry.view<SceneComponent>();
+    registry.sort<Scene::HierarchyDepth>(
+        [](const auto& lhs, const auto& rhs) { return lhs.depth < rhs.depth; });
+    auto scene_view = registry.view<SceneComponent, Scene::HierarchyDepth>();
     // ---------------------------------------------
     File script_test;
     File::resource(state.assetsPath + "/scripts/demo.oscr", &script_test);
@@ -131,23 +133,9 @@ int main(void) {
           bQuit = true;
         }
       }
-      // Naive pass to update local transforms
-      for (entt::entity entity : transform_view) {
-        auto& transCmp = transform_view.get<TransformComponent>(entity);
-        transCmp.updateLocalMatrix();
-      }
-
-      // Traverse the Scene Tree and update transforms
-      // for (entt::entity entity : scene_view) {
-      //   // if it's a parent, get it's transform
-      //   auto& sceneCmp = scene_view.get<SceneComponent>(entity);
-      //   for (auto child : sceneCmp.sceneChildren) {
-      //     OE_LOG(ENGINE, DEBUG, "Found {} as child ", child);
-      //   }
-      // }
-
-      // TODO: Should be scriptable view, not transform. Placeholder
-      for (entt::entity entity : transform_view) {
+      // TODO: Should be scriptable view, and not derived off just the scene
+      // root
+      for (entt::entity entity : scene_view) {
         for (int i = 0; i < testingScript.nodes.size(); i++) {
           scripting::EvalContext eval_ctx{
               .self = entity,
@@ -158,6 +146,15 @@ int main(void) {
           runtime.eval(testingScript.nodes[i], eval_ctx);
         }
       }
+
+      // Traverse the Scene Tree and update transforms
+      for (entt::entity entity : scene_view) {
+        const auto& scene = scene_view.get<SceneComponent>(entity);
+        if (scene.parent == entt::null) {
+          Scene::applyTransform(registry, entity, glm::mat4{1.0F});
+        }
+      }
+
       engine::DrawContext dctx{
           .OpaqueSurfaces = {},
           .TransparentSurfaces = {},

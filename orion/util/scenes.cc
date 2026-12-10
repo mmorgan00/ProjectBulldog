@@ -22,8 +22,6 @@ void SceneLoader::addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
                                 simdjson::dom::object obj) {
   for (auto field : obj) {
     std::string_view key = field.key;
-
-    OE_LOG(SCENE_LOADER, DEBUG, "Creating component for {}", key);
     if (key == "transform") {
       handleTransformComponent(entreg, SLS, ent, field.value);
     } else if (key == "staticmesh") {
@@ -38,7 +36,6 @@ void SceneLoader::addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
       // can be properly read from a scene file
       // }
     } else if (key == "scene") {
-      OE_LOG(SCENE_LOADER, DEBUG, "Found a scene");
       handleSceneComponent(entreg, SLS, ent, field.value);
     } else {
       OE_LOG(SCENE_LOADER, WARN, "Unknown component type: {}", key);
@@ -54,8 +51,6 @@ void SceneLoader::handleStaticMeshComponent(entt::registry* entreg,
   // primitives
   std::string_view primitive_type;
   if (obj["primitive"].get_string().get(primitive_type) == simdjson::SUCCESS) {
-    OE_LOG(SCENE_LOADER, DEBUG, "Found a primitive");
-
     if (primitive_type == "cube") {
       mesh = SLS->staticMeshRegistry->get(SLS->BITs.MESHES.CUBE);
       // TODO: Other primtive support (sphere/capsule)
@@ -90,7 +85,7 @@ void SceneLoader::handleSceneComponent(entt::registry* entreg,
                                        simdjson::dom::element obj) {
   simdjson::dom::element inner;
   if (auto err = obj.at_key("id").get(inner)) {
-    OE_LOG(SCENE_LOADER, DEBUG, "no 'id' in scene node!");
+    OE_LOG(SCENE_LOADER, WARN, "no 'id' in scene node!");
   } else {
     std::string_view sceneIdView = inner.get_string();
     std::string sceneId{sceneIdView};
@@ -116,8 +111,6 @@ void SceneLoader::handleSceneComponent(entt::registry* entreg,
         }
       }
       if (obj.at_key("parent").get(parent) == simdjson::SUCCESS) {
-        OE_LOG(SCENE_LOADER, DEBUG, "Setting {} to be parented by {}", sceneId,
-               parent);
         sceneCmp.sceneParent = parent;
       }
     }
@@ -212,7 +205,7 @@ void SceneLoader::parse(entt::registry* entreg, Renderer* renderer,
       entreg->view<SceneComponent>();
 
   for (const auto& entity : sceneView) {
-    auto sceneCmp = sceneView.get<SceneComponent>(entity);
+    auto& sceneCmp = sceneView.get<SceneComponent>(entity);
     OE_LOG(SCENE_LOADER, DEBUG,
            "Resolution pass: ent {} sceneParent='{}' (len {})",
            entt::to_integral(entity), sceneCmp.sceneParent,
@@ -224,6 +217,11 @@ void SceneLoader::parse(entt::registry* entreg, Renderer* renderer,
       OE_LOG(SCENE_LOADER, DEBUG, "Found {} parent for {} ent",
              entt::to_integral(parentEnt), entt::to_integral(entity));
       sceneCmp.parent = parentEnt;
+      auto& hiearchyDepth = entreg->emplace<Scene::HierarchyDepth>(entity);
+      hiearchyDepth.depth = 1;
+    } else {
+      auto& hiearchyDepth = entreg->emplace<Scene::HierarchyDepth>(entity);
+      hiearchyDepth.depth = 0;
     }
     for (const auto& sceneChild : sceneCmp.sceneChildren) {
       OE_LOG(SCENE_LOADER, DEBUG, "Found {} child for {} ent", sceneChild,
