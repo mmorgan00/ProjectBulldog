@@ -3,7 +3,7 @@
 20-10-2026
 
 ## Overview
-Scripting is done via a Scheme-like language, and wired into the engine using OScriptable components.
+Scripting is done via a Scheme-like language, and wired into the engine using Script components.
 
 ### Alternatives
 Python, Lua, and 'roll it yourself' languages were considered, and Lua is still a contender should Lisp not work out. Python was dismissed as too heavy, 'roll it yourself' ruled out because I would like to ship a game *at some point*. 

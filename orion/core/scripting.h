@@ -107,12 +107,5 @@ struct Script {
   explicit Script(File& filesource);
   Script() = default;
 };
-class OCScriptable {
-  Script script;
-
- public:
-  void reload();
-  void run();
-};
 }  // namespace scripting
 #endif  // ORION_CORE_SCRIPTING_H_

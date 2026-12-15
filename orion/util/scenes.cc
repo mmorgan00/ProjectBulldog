@@ -29,6 +29,8 @@ void SceneLoader::addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
     }
 
     else if (key == "script") {
+      handleScriptComponent(entreg, SLS, ent, field.value);
+
       // std::string_view path = field.value["path"].value;
       // if (field.value["path"].get_string().get(path) == simdjson::SUCCESS) {
       // OE_LOG(SCENE_LOADER, DEBUG, "Loading script from {} ", path);
@@ -42,6 +44,27 @@ void SceneLoader::addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
     }
   }
 }
+/** \verbatim
+ * Scene comonent shape looks like this:
+ ```json
+  "script": {
+  "path": "/path/to/script/relative/to/gamedir"
+ }
+ * Check the scene loader state for a cache hit, otherwise load the new script
+ and push it to the registry
+ *```
+ \endverbatim*/
+void SceneLoader::handleScriptComponent(entt::registry* entreg,
+                                        SCENE_LOADER_STATE* SLS,
+                                        const entt::entity& ent,
+                                        simdjson::dom::object obj) {
+  // scripting::Script* script;
+  std::string_view path;
+  if (obj["path"].get_string().get(path) == simdjson::SUCCESS) {
+    OE_LOG(CORE, DEBUG, "Found a script path {}", path);
+  }
+}
+
 void SceneLoader::handleStaticMeshComponent(entt::registry* entreg,
                                             SCENE_LOADER_STATE* SLS,
                                             const entt::entity& ent,
