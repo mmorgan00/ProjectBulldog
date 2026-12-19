@@ -1,8 +1,11 @@
 #include "scenes.h"
 
+#include <string_view>
+
 #include "entt/entity/entity.hpp"
 #include "orion/entity/components/render.h"
 #include "orion/entity/components/scene.h"
+#include "orion/entity/components/script.h"
 #include "simdjson/error.h"
 
 void SceneLoader::initializePrefabs(SCENE_LOADER_STATE* SLS) {
@@ -62,6 +65,14 @@ void SceneLoader::handleScriptComponent(entt::registry* entreg,
   std::string_view path;
   if (obj["path"].get_string().get(path) == simdjson::SUCCESS) {
     OE_LOG(CORE, DEBUG, "Found a script path {}", path);
+    File script_test;
+    std::string fullPath = SLS->appState->assetsPath;
+    fullPath.append(path);
+    File::resource(fullPath, &script_test);
+    scripting::Script script(script_test);
+
+    auto& scriptCmp = entreg->emplace<ScriptComponent>(ent);
+    scriptCmp.script = std::move(script);
   }
 }
 
@@ -171,8 +182,8 @@ bool SceneLoader::validate(const std::string_view& content) {
   return true;
 }
 
-void SceneLoader::parse(entt::registry* entreg, Renderer* renderer,
-                        std::string_view data) {
+void SceneLoader::parse(AppState* appState, entt::registry* entreg,
+                        Renderer* renderer, std::string_view data) {
   simdjson::padded_string padded(data);
 
   if (!validate(data)) {
@@ -193,6 +204,7 @@ void SceneLoader::parse(entt::registry* entreg, Renderer* renderer,
   // ----------- Set up for building scene nodes ------------
 
   SCENE_LOADER_STATE SLS;
+  SLS.appState = appState;
   SLS.staticMeshRegistry = new AssetRegistry<StaticMesh>();
   initializePrefabs(&SLS);
   SLS.renderer = renderer;

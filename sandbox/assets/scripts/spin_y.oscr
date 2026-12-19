@@ -1,0 +1,3 @@
+(set-rotation! self 0
+               (mult! elapsed_time 5)
+               0)

@@ -51,7 +51,7 @@ bool File::resource(const std::string& filename, File* out_file) {
     OE_LOG(FILESYSTEM, INFO, "Opened file res://{} ", filename);
     return true;
   }
-  OE_LOG(FILESYSTEM, INFO, "Failed to open file res://{} ", filename);
+  OE_LOG(FILESYSTEM, WARN, "Failed to open file res://{} ", filename);
   return false;
 };
 

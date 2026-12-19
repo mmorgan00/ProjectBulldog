@@ -12,6 +12,7 @@
 #include "orion/entity/camera.h"
 #include "orion/entity/components/render.h"
 #include "orion/entity/components/scene.h"
+#include "orion/entity/components/script.h"
 #include "orion/entity/components/transform.h"
 #include "orion/util/logger.h"
 #include "orion/util/scenes.h"
@@ -89,11 +90,12 @@ int main(void) {
     // Call game code initialization
     OE_init();
 
-    SceneLoader::parseFromFilePath(&registry, &renderer,
+    SceneLoader::parseFromFilePath(&state, &registry, &renderer,
                                    state.assetsPath + demoScene);
 
     // ------------- ECS VIEWS ----------------------
     auto render_view = registry.view<RenderComponent>();
+    auto script_view = registry.view<ScriptComponent>();
     auto transform_view = registry.view<TransformComponent>();
     registry.sort<Scene::HierarchyDepth>(
         [](const auto& lhs, const auto& rhs) { return lhs.depth < rhs.depth; });
@@ -135,15 +137,16 @@ int main(void) {
       }
       // TODO: Should be scriptable view, and not derived off just the scene
       // root
-      for (entt::entity entity : scene_view) {
-        for (int i = 0; i < testingScript.nodes.size(); i++) {
+      for (entt::entity entity : script_view) {
+        const auto& scriptCmp = script_view.get<ScriptComponent>(entity);
+        for (int i = 0; i < scriptCmp.script.nodes.size(); i++) {
           scripting::EvalContext eval_ctx{
               .self = entity,
               .delta_time = delta_time,
               .elapsed_time = elapsed,
           };
 
-          runtime.eval(testingScript.nodes[i], eval_ctx);
+          runtime.eval(scriptCmp.script.nodes[i], eval_ctx);
         }
       }
 

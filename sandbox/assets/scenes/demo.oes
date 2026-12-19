@@ -25,7 +25,7 @@
             "primitive": "cube"
           },
           "script": {
-            "path": "demo.oscr"
+            "path": "/scripts/spin_y.oscr"
           }
         }
       ]
@@ -43,8 +43,8 @@
         {
           "transform": {
             "position": {
-              "x": 1,
-              "y": 1,
+              "x": 2,
+              "y": 0,
               "z": 0
             }
           },
@@ -52,7 +52,7 @@
             "primitive": "cube"
           },
           "script": {
-            "path": "demo.oscr"
+            "path": "/scripts/spin_z.oscr"
           }
         }
       ]
@@ -64,22 +64,19 @@
           "scene": {
             "id": "3",
             "name": "DefaultBlenderCube",
-            "parent": "1"
+            "parent": "2"
           }
         },
         {
           "transform": {
             "position": {
-              "x": -5,
-              "y": 0,
-              "z": 5
+              "x": 0,
+              "y": 2,
+              "z": 0
             }
           },
           "staticmesh": {
             "primitive": "cube"
-          },
-          "script": {
-            "path": "demo.oscr"
           }
         }
       ]
