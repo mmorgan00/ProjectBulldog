@@ -1,8 +1,11 @@
 #include "scenes.h"
 
+#include <string_view>
+
 #include "entt/entity/entity.hpp"
 #include "orion/entity/components/render.h"
 #include "orion/entity/components/scene.h"
+#include "orion/entity/components/script.h"
 #include "simdjson/error.h"
 
 void SceneLoader::initializePrefabs(SCENE_LOADER_STATE* SLS) {
@@ -29,6 +32,8 @@ void SceneLoader::addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
     }
 
     else if (key == "script") {
+      handleScriptComponent(entreg, SLS, ent, field.value);
+
       // std::string_view path = field.value["path"].value;
       // if (field.value["path"].get_string().get(path) == simdjson::SUCCESS) {
       // OE_LOG(SCENE_LOADER, DEBUG, "Loading script from {} ", path);
@@ -42,6 +47,35 @@ void SceneLoader::addComponents(entt::registry* entreg, SCENE_LOADER_STATE* SLS,
     }
   }
 }
+/** \verbatim
+ * Scene comonent shape looks like this:
+ ```json
+  "script": {
+  "path": "/path/to/script/relative/to/gamedir"
+ }
+ * Check the scene loader state for a cache hit, otherwise load the new script
+ and push it to the registry
+ *```
+ \endverbatim*/
+void SceneLoader::handleScriptComponent(entt::registry* entreg,
+                                        SCENE_LOADER_STATE* SLS,
+                                        const entt::entity& ent,
+                                        simdjson::dom::object obj) {
+  // scripting::Script* script;
+  std::string_view path;
+  if (obj["path"].get_string().get(path) == simdjson::SUCCESS) {
+    OE_LOG(CORE, DEBUG, "Found a script path {}", path);
+    File script_test;
+    std::string fullPath = SLS->appState->assetsPath;
+    fullPath.append(path);
+    File::resource(fullPath, &script_test);
+    scripting::Script script(script_test);
+
+    auto& scriptCmp = entreg->emplace<ScriptComponent>(ent);
+    scriptCmp.script = std::move(script);
+  }
+}
+
 void SceneLoader::handleStaticMeshComponent(entt::registry* entreg,
                                             SCENE_LOADER_STATE* SLS,
                                             const entt::entity& ent,
@@ -148,8 +182,8 @@ bool SceneLoader::validate(const std::string_view& content) {
   return true;
 }
 
-void SceneLoader::parse(entt::registry* entreg, Renderer* renderer,
-                        std::string_view data) {
+void SceneLoader::parse(AppState* appState, entt::registry* entreg,
+                        Renderer* renderer, std::string_view data) {
   simdjson::padded_string padded(data);
 
   if (!validate(data)) {
@@ -170,6 +204,7 @@ void SceneLoader::parse(entt::registry* entreg, Renderer* renderer,
   // ----------- Set up for building scene nodes ------------
 
   SCENE_LOADER_STATE SLS;
+  SLS.appState = appState;
   SLS.staticMeshRegistry = new AssetRegistry<StaticMesh>();
   initializePrefabs(&SLS);
   SLS.renderer = renderer;

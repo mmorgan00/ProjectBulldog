@@ -1,6 +1,7 @@
 #include "scripting.h"
 
 #include "orion/entity/components/transform.h"
+#include "orion/util/logger.h"
 
 DECLARE_LOG_CATEGORY(SCRIPTING);
 namespace scripting {
@@ -179,6 +180,8 @@ Node parse(const std::vector<std::string>& toks, size_t& pos) {
   }
   return atom;
 }
+
+DECLARE_LOG_CATEGORY(SCRIPTING);
 Script::Script(File& filesource) {
   std::string src;
   filesource.read_text(src);
